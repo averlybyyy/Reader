@@ -83,3 +83,6 @@ textarea{font:inherit;color:var(--text);background:#171c19;border:1px solid var(
 
 /* Larger pronunciation text in the word card. */
 .word-panel .word-ipa{font-size:18px;line-height:1.35;color:#b4bdb0;overflow-wrap:anywhere}
+
+/* Preserve paragraph and verse breaks in prepared bilingual books. */
+.parallel-reading p[data-p]{white-space:pre-line}

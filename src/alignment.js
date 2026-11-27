@@ -12,14 +12,17 @@ export const russianStem=s=>s.toLowerCase().replace(/ё/g,'е').replace(/(?:ия
 
 // Restrict matching to the corresponding sentence, then prefer a lexical match.
 // When no match exists, always return a word near the proportional position.
-export function alignWord(source,target,sourceIndex,terms=[],sourceLanguage='en',targetLanguage='ru'){
+export function alignWord(source,target,sourceIndex,terms=[],sourceLanguage='en',targetLanguage='ru',ranges=null,links=null){
  const from=wordSpans(source,sourceLanguage),to=wordSpans(target,targetLanguage);
  if(!from.length||!to.length)return null;
  const selected=from[Math.min(Math.max(0,sourceIndex),from.length-1)];
+ const linked=links?.find(pair=>pair[0]===selected.start),linkedWord=linked&&to.find(w=>w.start===linked[1]);
+ if(linkedWord)return {...linkedWord,approximate:false,prepared:true};
  const ss=sentences(source,sourceLanguage),ts=sentences(target,targetLanguage);
  const si=Math.max(0,ss.findIndex(s=>selected.start>=s.start&&selected.start<s.end));
  const ti=ss.length===ts.length?si:Math.round(si/Math.max(1,ss.length-1)*Math.max(0,ts.length-1));
- const sr=ss[si]||{start:0,end:source.length},tr=ts[ti]||{start:0,end:target.length};
+ const pair=ranges?.find(r=>selected.start>=r[0]&&selected.start<r[1]);
+ const sr=pair?{start:pair[0],end:pair[1]}:ss[si]||{start:0,end:source.length},tr=pair?{start:pair[2],end:pair[3]}:ts[ti]||{start:0,end:target.length};
  const sourceWords=from.filter(w=>w.start>=sr.start&&w.start<sr.end);
  const targetWords=to.filter(w=>w.start>=tr.start&&w.start<tr.end);
  const candidates=targetWords.length?targetWords:to;
