@@ -13,7 +13,7 @@ test('English word totals count repetitions and contractions, excluding translat
 test('reading progress is weighted by English words, including legacy scroll positions',()=>{
  const book={chapters:[{paragraphs:['Extraordinarily.']},{paragraphs:['I am a cat.']}],lastChapter:1,chapterProgress:.5};
  assert.deepEqual(bookWordStats(book),{counts:[1,4],before:[0,1],total:5});
- assert.deepEqual(readingStats(book),{chapterWords:4,total:5,read:3,percent:60});
+ assert.deepEqual(readingStats(book),{chapterWords:4,chapterRead:2,chapterPercent:50,total:5,read:3,percent:60});
  assert.equal(bookProgress(book),60);
  assert.equal(readingStats(book,0,0).read,0);
  assert.equal(readingStats(book,1,1).read,5);
@@ -24,7 +24,7 @@ test('reading progress is weighted by English words, including legacy scroll pos
 test('logical paragraph position gives the same estimate across EN/RU and changing scroll geometry',()=>{
  const book={chapters:[{paragraphs:['One two.']},{parallel:true,paragraphs:['One two three four.','Five six seven eight nine ten.'],translations:['Раз.','Очень другой по длине перевод.']}]};
  const position={chapter:1,paragraph:1,offset:.5};
- assert.deepEqual(readingStats(book,1,.2,position),{chapterWords:10,total:12,read:9,percent:75});
+ assert.deepEqual(readingStats(book,1,.2,position),{chapterWords:10,chapterRead:7,chapterPercent:70,total:12,read:9,percent:75});
  assert.equal(readingStats(book,1,.8,position).read,9);
  assert.equal(readingStats(book,1,.5,{chapter:0,paragraph:1,offset:.5}).read,7,'ignore stale position from another chapter');
  assert.equal(readingStats(book,1,0,{chapter:1,atStart:true}).read,2);
@@ -38,12 +38,22 @@ test('positions in split long paragraphs use rendered English segments',()=>{
  const expected=countWords(parts[0]);
  assert.equal(readingStats(book,0,.1,{chapter:0,paragraph:1,offset:0}).read,expected);
  assert.equal(readingStats(book,0,1).read,800);
- assert.deepEqual(readingStats({chapters:[{paragraphs:['… 123']}]}),{chapterWords:0,total:0,read:0,percent:0});
+ assert.deepEqual(readingStats({chapters:[{paragraphs:['… 123']}]}),{chapterWords:0,chapterRead:0,chapterPercent:0,total:0,read:0,percent:0});
 });
 
-test('compact labels and chapter inflections remain understandable',()=>{
+test('full counts use grouped digits without rounding or unit labels',()=>{
  assert.equal(formatWords(0),'0');assert.equal(formatWords(82),'82');
- assert.match(formatWords(3200),/^3,2\sтыс\.$/);
+ assert.match(formatWords(3200),/^3\s200$/);
+ assert.match(formatWords(302147),/^302\s147$/);
+ assert.match(formatWords(12003456),/^12\s003\s456$/);
  assert.deepEqual([1,2,5,11,21,82,114].map(n=>chapterCount(n)),['1 глава','2 главы','5 глав','11 глав','21 глава','82 главы','114 глав']);
  assert.equal(chapterCount(22,true),'22 раздела');
+});
+
+test('chapter and book percentages use the same whole-word counters shown in both rows',()=>{
+ const book={chapters:[{paragraphs:['One two.']},{paragraphs:['Three four five six.']}]};
+ const stats=readingStats(book,1,.875);
+ assert.deepEqual(stats,{chapterWords:4,chapterRead:3,chapterPercent:75,total:6,read:5,percent:83});
+ assert.equal(readingStats(book,1,1).chapterRead,4);
+ assert.equal(readingStats(book,1,1).chapterPercent,100);
 });

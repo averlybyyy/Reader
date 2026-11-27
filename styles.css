@@ -88,10 +88,13 @@ textarea{font:inherit;color:var(--text);background:#171c19;border:1px solid var(
 .book-meta{gap:6px;align-items:flex-start;font-size:11px;line-height:1.45;min-height:2.9em}
 .book-facts{display:flex;flex-wrap:wrap;column-gap:4px;min-width:0}
 .book-facts>span,.book-percent{white-space:nowrap}.book-percent{flex-shrink:0}
-.chapter-progress-label{gap:4px 8px;align-items:baseline;font-size:11px;letter-spacing:0;line-height:1.5}
-.chapter-context{display:flex;flex-wrap:wrap;column-gap:5px;min-width:0}
-.chapter-context>span,#chapter-percent{white-space:nowrap}#chapter-percent{flex-shrink:0}
-.book-reading-progress{font-size:11px;line-height:1.5;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.chapter-footer{align-items:flex-start}.chapter-footer .icon-btn{margin-top:-6px}
+.chapter-progress input{height:26px}
+.reading-counters{display:grid;gap:2px}
+.reading-counter{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;line-height:1.5;letter-spacing:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.reading-counter>span:first-child{white-space:nowrap}
+.counter-value{display:flex;align-items:baseline;gap:8px;margin-left:auto;white-space:nowrap}
+.counter-percent{width:6ch;flex-shrink:0;padding-left:8px;border-left:1px solid var(--border);text-align:right}
 .reader-cloud[data-cloud-summary]{margin-top:2px}
 
 /* Preserve paragraph and verse breaks in prepared bilingual books. */

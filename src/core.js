@@ -24,11 +24,11 @@ export function readingStats(book,chapter=book.lastChapter||0,progress=book.chap
    if(i<ps.counts.length)current=ps.before[i]+ps.counts[i]*unit(position.offset);
   }
  }
- const passed=Math.min(stats.total,(stats.before[index]||0)+Math.min(chapterWords,current));
- return {chapterWords,total:stats.total,read:Math.floor(passed),percent:stats.total?Math.round(100*passed/stats.total):0};
+ const chapterRead=Math.floor(Math.min(chapterWords,current)),read=Math.min(stats.total,(stats.before[index]||0)+chapterRead);
+ return {chapterWords,chapterRead,chapterPercent:chapterWords?Math.round(100*chapterRead/chapterWords):0,total:stats.total,read,percent:stats.total?Math.round(100*read/stats.total):0};
 }
-const shortNumber=new Intl.NumberFormat('ru',{notation:'compact',maximumFractionDigits:1});
-export const formatWords=n=>shortNumber.format(Math.max(0,Math.round(Number(n)||0)));
+const wholeNumber=new Intl.NumberFormat('ru',{maximumFractionDigits:0,useGrouping:true});
+export const formatWords=n=>wholeNumber.format(Math.max(0,Math.round(Number(n)||0)));
 export function chapterCount(n,pdf=false){const forms=pdf?['раздел','раздела','разделов']:['глава','главы','глав'];return `${n} ${forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]}`;}
 export function bookProgress(book){return readingStats(book).percent;}
 export function validateBackup(data){if(!data||!([1,2].includes(data.version))||!Array.isArray(data.books))throw new Error('Это не резервная копия Reader.');if(data.books.length>5000)throw new Error('Слишком много книг в копии.');for(const b of data.books){if(typeof b.id!=='string'||typeof b.title!=='string'||!Array.isArray(b.chapters)||!b.chapters.length||b.chapters.some(c=>!Array.isArray(c.paragraphs)||c.paragraphs.some(p=>typeof p!=='string')))throw new Error('В копии повреждены данные книги.');}const vocab=data.vocab||Object.entries(data.dict||{}).map(([word,status])=>({word,status:status==='unsure'?'learning':status}));if(!Array.isArray(vocab)||vocab.some(w=>typeof w.word!=='string'||!['known','learning','unknown'].includes(w.status)))throw new Error('В копии повреждён словарь.');return {books:data.books,vocab,settings:Array.isArray(data.settings)?data.settings.filter(x=>typeof x.key==='string'):[]};}
