@@ -84,5 +84,15 @@ textarea{font:inherit;color:var(--text);background:#171c19;border:1px solid var(
 /* Larger pronunciation text in the word card. */
 .word-panel .word-ipa{font-size:18px;line-height:1.35;color:#b4bdb0;overflow-wrap:anywhere}
 
+/* Compact English word counts, with a separate whole-book reading position. */
+.book-meta{gap:6px;align-items:flex-start;font-size:11px;line-height:1.45;min-height:2.9em}
+.book-facts{display:flex;flex-wrap:wrap;column-gap:4px;min-width:0}
+.book-facts>span,.book-percent{white-space:nowrap}.book-percent{flex-shrink:0}
+.chapter-progress-label{gap:4px 8px;align-items:baseline;font-size:11px;letter-spacing:0;line-height:1.5}
+.chapter-context{display:flex;flex-wrap:wrap;column-gap:5px;min-width:0}
+.chapter-context>span,#chapter-percent{white-space:nowrap}#chapter-percent{flex-shrink:0}
+.book-reading-progress{font-size:11px;line-height:1.5;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.reader-cloud[data-cloud-summary]{margin-top:2px}
+
 /* Preserve paragraph and verse breaks in prepared bilingual books. */
 .parallel-reading p[data-p]{white-space:pre-line}

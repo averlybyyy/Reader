@@ -6,7 +6,31 @@ export function family(word,aliases={}){const w=word.toLowerCase().replace(/’/
 export function tokens(text){return text.split(/([A-Za-z]+(?:['’][A-Za-z]+)*(?:['’])?)/g).filter(Boolean).map(text=>({text,word:/^[A-Za-z]/.test(text)}));}
 export function segments(text,max=1200){const sentences=globalThis.Intl?.Segmenter?[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(text)].map(s=>s.segment):text.match(/[^.!?]+[.!?]*\s*/g)||[text];const out=[];let part='';for(let sentence of sentences){while(sentence.length>max){if(part){out.push(part.trim());part='';}let cut=sentence.lastIndexOf(' ',max);if(cut<max/2)cut=max;out.push(sentence.slice(0,cut).trim());sentence=sentence.slice(cut).trim();}if(part.length+sentence.length>max){out.push(part.trim());part='';}part+=sentence;}if(part.trim())out.push(part.trim());return out;}
 export function chapterParagraphs(chapter){return chapter.parallel===true?chapter.paragraphs:chapter.paragraphs.flatMap(p=>segments(p));}
-export function bookProgress(book){const counts=book.chapters.map(c=>c.paragraphs.join(' ').length);const idx=Math.min(book.lastChapter||0,counts.length-1);return Math.min(100,Math.max(0,Math.round(100*(counts.slice(0,idx).reduce((a,b)=>a+b,0)+(counts[idx]||0)*(book.chapterProgress||0))/(counts.reduce((a,b)=>a+b,0)||1))));}
+// Count occurrences in the English text, never translations or dictionary families.
+export function countWords(text){return (String(text).match(/[A-Za-z]+(?:['’][A-Za-z]+)*(?:['’])?/g)||[]).length;}
+const wordTotals=new WeakMap(),paragraphTotals=new WeakMap();
+const unit=n=>Math.max(0,Math.min(1,Number(n)||0));
+function cumulative(counts){let total=0;const before=counts.map(n=>{const at=total;total+=n;return at;});return {counts,before,total};}
+export function bookWordStats(book){if(!wordTotals.has(book.chapters))wordTotals.set(book.chapters,cumulative(book.chapters.map(c=>c.paragraphs.reduce((n,p)=>n+countWords(p),0))));return wordTotals.get(book.chapters);}
+export function readingStats(book,chapter=book.lastChapter||0,progress=book.chapterProgress||0,position=book.position){
+ const stats=bookWordStats(book),index=Math.max(0,Math.min(stats.counts.length-1,Math.trunc(Number(chapter)||0))),chapterWords=stats.counts[index]||0,p=unit(progress);
+ let current=chapterWords*p;
+ if(position?.chapter===index){
+  if(p===1||position.atEnd)current=chapterWords;
+  else if(position.atStart)current=0;
+  else if(Number.isInteger(position.paragraph)&&position.paragraph>=0){
+   const c=book.chapters[index];if(!paragraphTotals.has(c.paragraphs))paragraphTotals.set(c.paragraphs,cumulative(chapterParagraphs(c).map(countWords)));
+   const ps=paragraphTotals.get(c.paragraphs),i=position.paragraph;
+   if(i<ps.counts.length)current=ps.before[i]+ps.counts[i]*unit(position.offset);
+  }
+ }
+ const passed=Math.min(stats.total,(stats.before[index]||0)+Math.min(chapterWords,current));
+ return {chapterWords,total:stats.total,read:Math.floor(passed),percent:stats.total?Math.round(100*passed/stats.total):0};
+}
+const shortNumber=new Intl.NumberFormat('ru',{notation:'compact',maximumFractionDigits:1});
+export const formatWords=n=>shortNumber.format(Math.max(0,Math.round(Number(n)||0)));
+export function chapterCount(n,pdf=false){const forms=pdf?['раздел','раздела','разделов']:['глава','главы','глав'];return `${n} ${forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]}`;}
+export function bookProgress(book){return readingStats(book).percent;}
 export function validateBackup(data){if(!data||!([1,2].includes(data.version))||!Array.isArray(data.books))throw new Error('Это не резервная копия Reader.');if(data.books.length>5000)throw new Error('Слишком много книг в копии.');for(const b of data.books){if(typeof b.id!=='string'||typeof b.title!=='string'||!Array.isArray(b.chapters)||!b.chapters.length||b.chapters.some(c=>!Array.isArray(c.paragraphs)||c.paragraphs.some(p=>typeof p!=='string')))throw new Error('В копии повреждены данные книги.');}const vocab=data.vocab||Object.entries(data.dict||{}).map(([word,status])=>({word,status:status==='unsure'?'learning':status}));if(!Array.isArray(vocab)||vocab.some(w=>typeof w.word!=='string'||!['known','learning','unknown'].includes(w.status)))throw new Error('В копии повреждён словарь.');return {books:data.books,vocab,settings:Array.isArray(data.settings)?data.settings.filter(x=>typeof x.key==='string'):[]};}
 export function csvVocab(vocab){const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';return '\uFEFF'+[['word','translation','ipa','status','updated_at'],...vocab.map(w=>[w.word,w.translation,w.ipa,w.status,new Date(w.updatedAt||Date.now()).toISOString()])].map(r=>r.map(q).join(',')).join('\r\n');}
 export function russianMatch(text,translations,ratio=.5){const candidates=translations.flatMap(t=>String(t).toLowerCase().split(/[,;\/]/)).map(t=>t.trim()).filter(t=>/^[а-яё-]+$/i.test(t));const words=[...text.matchAll(/[а-яё]+/gi)];let best=null;const stem=s=>s.toLowerCase().replace(/ё/g,'е').replace(/(?:ами|ями|ого|его|ому|ему|ах|ях|ой|ей|ый|ий|ая|яя|ое|ее|ую|юю|ам|ям|ом|ем|ы|и|а|я|у|ю|е|о)$/,'');for(const m of words){let strength=0;for(const c of candidates){if(m[0].toLowerCase()===c)strength=2;else if(stem(c).length>=4&&stem(m[0])===stem(c))strength=Math.max(strength,1);}if(strength){const score=strength-Math.abs(m.index/Math.max(1,text.length)-ratio)*.7;if(!best||score>best.score)best={start:m.index,end:m.index+m[0].length,score};}}return best;}
