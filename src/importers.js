@@ -3,7 +3,8 @@ import {PARALLEL_PATH,parseParallel} from './parallel.js';
 const clean=s=>s.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim();
 const nodes=(doc,name)=>[...doc.getElementsByTagNameNS('*',name)];
 const text=(doc,name)=>clean(nodes(doc,name)[0]?.textContent||'');
-function xml(source){const doc=new DOMParser().parseFromString(source,'application/xml');if(doc.querySelector('parsererror'))throw new Error('Не удалось прочитать структуру книги.');return doc;}
+// JSZip preserves the leading UTF-8 BOM; older Safari rejects it in DOMParser strings.
+function xml(source){const doc=new DOMParser().parseFromString(source.replace(/^\uFEFF/,''),'application/xml');if(doc.querySelector('parsererror'))throw new Error('Не удалось прочитать структуру книги.');return doc;}
 function path(base,relative){try{return decodeURIComponent(new URL(relative,'https://book.invalid/'+base).pathname.slice(1));}catch{return relative;}}
 function htmlParagraphs(doc){doc.querySelectorAll('script,style,nav,svg,form').forEach(n=>n.remove());const p=[...doc.querySelectorAll('p,h1,h2,h3,h4,blockquote,li,pre')].filter(n=>!n.querySelector('p,h1,h2,h3,h4,blockquote,li,pre')).map(n=>clean(n.textContent)).filter(Boolean);return p.length?p:[clean(doc.body?.textContent||doc.documentElement.textContent)].filter(Boolean);}
 async function unzip(file){const zip=await JSZip.loadAsync(await file.arrayBuffer());const entries=Object.values(zip.files);if(entries.length>12000)throw new Error('Слишком много файлов внутри книги.');let total=0;for(const e of entries){total+=e._data?.uncompressedSize||0;if(total>180*1024*1024)throw new Error('Распакованная книга слишком большая (более 180 МБ).');}return zip;}
