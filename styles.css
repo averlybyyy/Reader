@@ -161,11 +161,12 @@ textarea{font:inherit;color:var(--text);background:#171c19;border:1px solid var(
 .reader-cloud[data-state=error]{color:var(--red)}
 .reader-cloud[data-state=off]{opacity:.6}
 
-/* Give standalone WebKit a solid top-edge sample without painting over content.
-   Its fixed-container sampler ignores surfaces at or below 10px. See README. */
+/* Default status-bar mode can use this colour sample. Old Home Screen installs
+   may retain black-translucent, so keep foreground controls below the blur too. */
 .ios-status-surface{display:none}
-@supports (-webkit-touch-callout:none) and (-webkit-background-clip:text){
- @media (display-mode:standalone){
-  .ios-status-surface{display:block;position:fixed;top:0;left:0;right:0;height:11px;z-index:101;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
- }
+@supports (-webkit-background-clip:text){
+ .ios-standalone .ios-status-surface{display:block;position:fixed;top:0;left:0;right:0;height:11px;z-index:101;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
+}
+@media (orientation:portrait){
+ .ios-standalone .reader,.ios-standalone .topbar{padding-top:calc(env(safe-area-inset-top,0px) + 32px)}
 }
