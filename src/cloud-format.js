@@ -1,7 +1,7 @@
 import {validateBackup} from './core.js';
 import {sha256} from './dropbox.js';
 
-export const BACKUP_SETTINGS=['aliases','readingPrefs','tagCatalog'];
+export const BACKUP_SETTINGS=['aliases','readingPrefs','tagCatalog','autoScrollSpeed'];
 export const CLOUD_FORMAT=1,CHUNK_BYTES=2*1024*1024;
 const encode=value=>new TextEncoder().encode(JSON.stringify(value));
 export async function prepareSnapshot(data,device,onObject){const books=[];for(const book of data.books){const {chapters,cover,...metadata}=book,bytes=encode({chapters,cover:cover||''}),parts=[];for(let at=0;at<bytes.byteLength;at+=CHUNK_BYTES){const chunk=bytes.slice(at,at+CHUNK_BYTES),hash=await sha256(chunk);await onObject(hash,chunk);parts.push({hash,size:chunk.byteLength});}books.push({...metadata,cloudContent:parts});}return {app:'Reader',cloudFormat:CLOUD_FORMAT,version:2,exportedAt:new Date().toISOString(),deviceId:device.id,deviceName:device.name,revision:data.revision,books,vocab:data.vocab,settings:data.settings.filter(x=>BACKUP_SETTINGS.includes(x.key))};}

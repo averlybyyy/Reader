@@ -2,6 +2,7 @@ import {all,get,put,write,setting,backupSnapshot,cloudLease} from './db.js';
 import * as dropbox from './dropbox.js';
 import {prepareSnapshot,restoreSnapshot,validateManifest} from './cloud-format.js';
 import {mergeTags} from './tags.js';
+import {normalizeAutoSpeed} from './autoscroll.js';
 
 const ROOT='/reader',OBJECTS=ROOT+'/objects',SNAPSHOTS=ROOT+'/snapshots',owner=crypto.randomUUID();
 let busy=false,restoring=false,epoch=0,timer,retryAt=0,rateUntil=0,failures=0,dirtySince=0,started=false,syncTask,saveReader=async()=>{},error='';
@@ -31,5 +32,6 @@ export async function restoreCloud(path){if(syncTask||busy||restoring)throw Erro
  const oldAliases=await setting('aliases',{}),raw=data.settings.find(s=>s.key==='aliases')?.value||{},aliases=Object.fromEntries(Object.entries(raw).filter(([k,v])=>/^[a-z]+(?:['’-][a-z]+)*$/.test(k)&&typeof v==='string'&&/^[a-z]+(?:['’-][a-z]+)*$/.test(v)));
  entries.push({store:'settings',value:{key:'aliases',value:{...aliases,...oldAliases}}});const tags=data.settings.find(s=>s.key==='tagCatalog')?.value;entries.push({store:'settings',value:{key:'tagCatalog',value:mergeTags([...(await setting('tagCatalog',[])),...(Array.isArray(tags)?tags:[])],[...localBooks,...data.books])}});
  const prefs=data.settings.find(s=>s.key==='readingPrefs')?.value;if(prefs&&!await get('settings','readingPrefs'))entries.push({store:'settings',value:{key:'readingPrefs',value:{fontSize:Math.min(34,Math.max(17,Number(prefs.fontSize)||23)),lineHeight:Math.min(2.2,Math.max(1.35,Number(prefs.lineHeight)||1.8)),font:prefs.font==='sans'?'sans':'serif'}}});
+ const savedAutoSpeed=data.settings.find(x=>x.key==='autoScrollSpeed')?.value;if(savedAutoSpeed!==undefined&&!await get('settings','autoScrollSpeed'))entries.push({store:'settings',value:{key:'autoScrollSpeed',value:normalizeAutoSpeed(savedAutoSpeed)}});
  entries.push({store:'cloud',value:{key:'config',enabled:true}},{store:'settings',value:{key:'welcomed',value:true}});checkEpoch(run);await write(entries);error='';retryAt=0;return {books:entries.filter(e=>e.store==='books').length,words:entries.filter(e=>e.store==='vocab').length};
  }finally{clearInterval(renew);await cloudLease(owner,true);restoring=false;await announce();schedule(1000);}}

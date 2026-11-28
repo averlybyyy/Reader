@@ -99,3 +99,19 @@ textarea{font:inherit;color:var(--text);background:#171c19;border:1px solid var(
 
 /* Preserve paragraph and verse breaks in prepared bilingual books. */
 .parallel-reading p[data-p]{white-space:pre-line}
+
+/* Opt-in auto-scroll, with speed controls within thumb reach. */
+.reader-tools{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;min-height:34px}
+.reader-tools .reader-cloud{flex:1;min-width:0;margin:0;text-align:left}
+.autoscroll-controls{display:flex;flex-shrink:0;align-items:center;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--panel)}
+.autoscroll-controls button{display:flex;align-items:center;justify-content:center;min-width:36px;height:34px;padding:0 8px;font-size:11px;color:var(--muted)}
+.autoscroll-controls .icon{width:16px;height:16px}
+#auto-toggle[aria-pressed=true]{color:var(--green);background:#334133}
+#auto-speed-toggle{border-left:1px solid var(--border);font-variant-numeric:tabular-nums}
+.auto-speed-panel{position:absolute;z-index:24;right:0;bottom:calc(100% + 8px);width:min(270px,calc(100vw - 60px));padding:12px 14px;border:1px solid #465043;border-radius:13px;background:#252d27;box-shadow:0 10px 30px #0004}
+.auto-speed-panel[hidden]{display:none}
+.auto-speed-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.auto-speed-heading output{color:var(--green);margin-left:6px;font-variant-numeric:tabular-nums}
+.chapter-footer .auto-speed-heading .icon-btn{height:30px;width:30px;margin:0}
+.auto-speed-panel input{height:36px;width:100%;margin:4px 0 0}
+.auto-speed-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.auto-speed-panel p{font-size:11px;line-height:1.6;color:var(--muted);margin-top:10px}
