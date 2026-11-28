@@ -113,5 +113,50 @@ textarea{font:inherit;color:var(--text);background:#171c19;border:1px solid var(
 .auto-speed-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.auto-speed-heading output{color:var(--green);margin-left:6px;font-variant-numeric:tabular-nums}
 .chapter-footer .auto-speed-heading .icon-btn{height:30px;width:30px;margin:0}
 .auto-speed-panel input{height:36px;width:100%;margin:4px 0 0}
-.auto-speed-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
-.auto-speed-panel p{font-size:11px;line-height:1.6;color:var(--muted);margin-top:10px}
+
+/* Content-sized library rows; subgrid shares space only between neighbours. */
+.book-card h3{height:auto;margin-top:10px}
+.book-author{height:auto;margin-top:4px}
+.book-progress{margin-top:10px}
+.book-meta{min-height:0;margin-top:6px}
+.book-card .tag-list{min-height:0;margin-top:8px;gap:5px}
+.book-footer{margin-top:8px}
+@supports(grid-template-rows:subgrid){
+ .books-grid{row-gap:0}
+ .book-card{display:grid;grid-template-rows:subgrid;grid-row:span 7;row-gap:0}
+ .book-card .book-open{display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:0}
+ .book-card .book-cover,.book-card h3,.book-card .book-author,.book-card .tag-list{align-self:start}
+ .book-card .book-footer{align-self:end;margin-bottom:22px}
+ .books-grid>.add-tile{grid-row:span 7;align-self:start}
+}
+
+/* Settings show controls and short statuses. */
+.settings-card{padding:16px;margin-bottom:12px}
+.settings-card h2{margin-bottom:12px}
+.settings-card p{line-height:1.55}
+.settings-card p:empty{display:none}
+.settings-card .settings-row{padding:12px 0}
+.settings-card .settings-actions{margin-top:12px;gap:8px}
+.settings-card h2+.settings-actions{margin-top:0}
+.settings-card .settings-actions button{min-height:40px;padding:9px 12px}
+.settings-card .settings-actions .text-btn{padding:7px 0}
+.settings-note{margin-top:10px;font-size:12px;color:var(--muted)}
+.cloud-card p+p{margin-top:7px}
+
+/* Transport and scrolling controls share one line above the two counters. */
+.chapter-footer{display:block;padding:4px max(16px,calc((100vw - 700px)/2)) calc(4px + env(safe-area-inset-bottom))}
+.chapter-toolbar{display:flex;align-items:center;gap:6px;height:34px}
+.chapter-toolbar>.icon-btn{flex-shrink:0;width:28px;height:34px;margin:0;padding:0}
+.chapter-toolbar>input{flex:1;min-width:0;width:auto;height:28px;margin:0}
+.reader-tools{flex-shrink:0;gap:0;min-height:0;margin:0}
+.autoscroll-controls{border-radius:9px}
+.autoscroll-controls button{min-width:34px;height:30px;padding:0 7px}
+.reading-counters{gap:1px;margin:2px 4px 0}
+.reading-counter{align-items:center;line-height:1.4}
+.counter-label{display:inline-flex;align-items:center;gap:5px}
+.reader-cloud[data-cloud-compact]{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;min-height:0;max-width:none;margin:0;padding:0;color:var(--muted)}
+.reader-cloud[data-cloud-compact] .icon{width:14px;height:14px}
+.reader-cloud[data-state=ready]{color:var(--green)}
+.reader-cloud[data-state=pending]{color:var(--yellow)}
+.reader-cloud[data-state=error]{color:var(--red)}
+.reader-cloud[data-state=off]{opacity:.6}
