@@ -161,6 +161,9 @@ textarea{font:inherit;color:var(--text);background:#171c19;border:1px solid var(
 .reader-cloud[data-state=error]{color:var(--red)}
 .reader-cloud[data-state=off]{opacity:.6}
 
+.ru-word.search-hit{text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:5px}
+.en-segment.pending{color:#758779;font-size:13px;font-style:italic}.en-segment.failed{color:#b68879;cursor:pointer}
+
 /* A colour sample for default status-bar mode; it never moves or covers content.
    Existing iOS installs may keep their native blur. Do not add clearance for it. */
 .ios-status-surface{display:none}

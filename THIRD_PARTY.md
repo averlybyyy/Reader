@@ -3,6 +3,7 @@
 Reader бесплатно работает как статическое приложение на GitHub Pages. Пользовательские книги и слова хранятся в IndexedDB на устройстве.
 
 - JSZip 3.10.1 — MIT, https://github.com/Stuk/jszip. Лицензия: `vendor/JSZIP-LICENSE.md`.
+- Marked 17.0.5 — MIT, https://github.com/markedjs/marked. Лицензия: `vendor/MARKED-LICENSE.txt`. Разбор Markdown при импорте; в читалку передаётся только текст.
 - Mozilla PDF.js 5.6.205 — Apache-2.0, https://github.com/mozilla/pdf.js. Лицензия: `vendor/PDFJS-LICENSE.txt`. Используется только извлечение текста, без OCR.
 - Compromise 14.14.4 — MIT, https://github.com/spencermountain/compromise. Лицензия: `vendor/COMPROMISE-LICENSE.txt`. Формы английских слов. Автоматическое определение без контекста может ошибаться.
 - ipa-dict, en_US — MIT, https://github.com/open-dict-data/ipa-dict и https://github.com/open-dict-data/ipa-dict/blob/master/data/en_US.txt. Только американский набор. Лицензии исходных наборов: `vendor/IPA-LICENSE.txt`. Данные загружены 18 октября 2026 года. В словаре 125 927 записей, включая варианты и имена.

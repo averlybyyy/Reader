@@ -1,17 +1,18 @@
+import {bookLanguage} from './language.js';
 export const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const irregular={am:'be',is:'be',are:'be',was:'be',were:'be',been:'be',being:'be',has:'have',had:'have',does:'do',did:'do',done:'do',went:'go',gone:'go',saw:'see',seen:'see',got:'get',gotten:'get',took:'take',taken:'take',came:'come',made:'make',knew:'know',known:'know',thought:'think',said:'say',told:'tell',bought:'buy',brought:'bring',found:'find',felt:'feel',left:'leave',kept:'keep',held:'hold',wrote:'write',written:'write',ran:'run',ate:'eat',eaten:'eat',drank:'drink',drunk:'drink',slept:'sleep',spoke:'speak',spoken:'speak',children:'child',people:'person',men:'man',women:'woman',mice:'mouse',teeth:'tooth',feet:'foot',geese:'goose',doggy:'dog',doggie:'dog',doggies:'dog',doggys:'dog',puppies:'puppy'};
 const memo=new Map();
 export function baseWord(input){let w=input.toLowerCase().replace(/[’‘]/g,"'").replace(/'s$/,'').replace(/s'$/,'s').replace(/^'+|'+$/g,'');if(irregular[w])return irregular[w];if(memo.has(w))return memo.get(w);let root=w;if(globalThis.nlp){try{const doc=globalThis.nlp(w);const n=doc.nouns();const v=doc.verbs();if(n.found)root=n.toSingular().text('normal')||w;else if(v.found)root=v.toInfinitive().text('normal')||w;}catch{}}else if(w.length>4&&w.endsWith('ies'))root=w.slice(0,-3)+'y';else if(w.length>3&&w.endsWith('s')&&!/(ss|us|is)$/.test(w))root=w.slice(0,-1);root=irregular[root]||root;memo.set(w,root);return root;}
 export function family(word,aliases={}){const w=word.toLowerCase().replace(/’/g,"'");return aliases[w]||aliases[baseWord(w)]||baseWord(w);}
 export function tokens(text){return text.split(/([A-Za-z]+(?:['’][A-Za-z]+)*(?:['’])?)/g).filter(Boolean).map(text=>({text,word:/^[A-Za-z]/.test(text)}));}
-export function segments(text,max=1200){const sentences=globalThis.Intl?.Segmenter?[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(text)].map(s=>s.segment):text.match(/[^.!?]+[.!?]*\s*/g)||[text];const out=[];let part='';for(let sentence of sentences){while(sentence.length>max){if(part){out.push(part.trim());part='';}let cut=sentence.lastIndexOf(' ',max);if(cut<max/2)cut=max;out.push(sentence.slice(0,cut).trim());sentence=sentence.slice(cut).trim();}if(part.length+sentence.length>max){out.push(part.trim());part='';}part+=sentence;}if(part.trim())out.push(part.trim());return out;}
-export function chapterParagraphs(chapter){return chapter.parallel===true?chapter.paragraphs:chapter.paragraphs.flatMap(p=>segments(p));}
-// Count occurrences in the English text, never translations or dictionary families.
-export function countWords(text){return (String(text).match(/[A-Za-z]+(?:['’][A-Za-z]+)*(?:['’])?/g)||[]).length;}
+export function segments(text,max=1200,language='en'){const sentences=globalThis.Intl?.Segmenter?[...new Intl.Segmenter(language,{granularity:'sentence'}).segment(text)].map(s=>s.segment):text.match(/[^.!?]+[.!?]*\s*/g)||[text];const out=[];let part='';for(let sentence of sentences){while(sentence.length>max){if(part){out.push(part.trim());part='';}let cut=sentence.lastIndexOf(' ',max);if(cut<max/2)cut=max;out.push(sentence.slice(0,cut).trim());sentence=sentence.slice(cut).trim();}if(part.length+sentence.length>max){out.push(part.trim());part='';}part+=sentence;}if(part.trim())out.push(part.trim());return out;}
+export function chapterParagraphs(chapter,language='en'){return chapter.parallel===true?chapter.paragraphs:chapter.paragraphs.flatMap(p=>segments(p,1200,language));}
+// Count the original, including English originals in paired EN/RU books.
+export function countWords(text,language='en'){return (String(text).match(language==='ru'?/[А-Яа-яЁёA-Za-z]+(?:[-’'][А-Яа-яЁёA-Za-z]+)*/g:/[A-Za-z]+(?:['’][A-Za-z]+)*(?:['’])?/g)||[]).length;}
 const wordTotals=new WeakMap(),paragraphTotals=new WeakMap();
 const unit=n=>Math.max(0,Math.min(1,Number(n)||0));
 function cumulative(counts){let total=0;const before=counts.map(n=>{const at=total;total+=n;return at;});return {counts,before,total};}
-export function bookWordStats(book){if(!wordTotals.has(book.chapters))wordTotals.set(book.chapters,cumulative(book.chapters.map(c=>c.paragraphs.reduce((n,p)=>n+countWords(p),0))));return wordTotals.get(book.chapters);}
+export function bookWordStats(book){const lang=bookLanguage(book);if(!wordTotals.has(book.chapters))wordTotals.set(book.chapters,new Map());const cached=wordTotals.get(book.chapters);if(!cached.has(lang))cached.set(lang,cumulative(book.chapters.map(c=>c.paragraphs.reduce((n,p)=>n+countWords(p,lang),0))));return cached.get(lang);}
 export function readingStats(book,chapter=book.lastChapter||0,progress=book.chapterProgress||0,position=book.position){
  const stats=bookWordStats(book),index=Math.max(0,Math.min(stats.counts.length-1,Math.trunc(Number(chapter)||0))),chapterWords=stats.counts[index]||0,p=unit(progress);
  let current=chapterWords*p;
@@ -19,8 +20,8 @@ export function readingStats(book,chapter=book.lastChapter||0,progress=book.chap
   if(p===1||position.atEnd)current=chapterWords;
   else if(position.atStart)current=0;
   else if(Number.isInteger(position.paragraph)&&position.paragraph>=0){
-   const c=book.chapters[index];if(!paragraphTotals.has(c.paragraphs))paragraphTotals.set(c.paragraphs,cumulative(chapterParagraphs(c).map(countWords)));
-   const ps=paragraphTotals.get(c.paragraphs),i=position.paragraph;
+   const c=book.chapters[index],lang=bookLanguage(book);if(!paragraphTotals.has(c.paragraphs))paragraphTotals.set(c.paragraphs,new Map());const cached=paragraphTotals.get(c.paragraphs);if(!cached.has(lang))cached.set(lang,cumulative(chapterParagraphs(c,lang).map(p=>countWords(p,lang))));
+   const ps=cached.get(lang),i=position.paragraph;
    if(i<ps.counts.length)current=ps.before[i]+ps.counts[i]*unit(position.offset);
   }
  }
